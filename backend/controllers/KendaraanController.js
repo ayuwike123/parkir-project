@@ -1,4 +1,5 @@
 const KendaraanModel = require('../models/KendaraanModel');
+const AreaParkirModel = require('../models/AreaParkirModel');
 
 /**
  * KENDARAAN CONTROLLER
@@ -11,7 +12,21 @@ class KendaraanController {
    */
   static async getAll(req, res, next) {
     try {
+      const { areaId } = req.query;
       const kendaraan = await KendaraanModel.findAll();
+
+      if (areaId) {
+        await Promise.all(
+          kendaraan.map(async (k) => {
+            try {
+              const tarif = await AreaParkirModel.getTarifByVehicleAndArea(k.jenis_kendaraan_id, areaId);
+              k.tarif_per_jam = tarif || 0;
+            } catch (e) {
+              k.tarif_per_jam = 0;
+            }
+          })
+        );
+      }
 
       res.status(200).json({
         success: true,
@@ -31,6 +46,12 @@ class KendaraanController {
     try {
       const { id } = req.params;
       const kendaraan = await KendaraanModel.findById(id);
+      const { areaId } = req.query;
+
+      if (kendaraan && areaId) {
+        const tarif = await AreaParkirModel.getTarifByVehicleAndArea(kendaraan.jenis_kendaraan_id, areaId);
+        kendaraan.tarif_per_jam = tarif || 0;
+      }
 
       if (!kendaraan) {
         return res.status(404).json({
@@ -56,6 +77,12 @@ class KendaraanController {
     try {
       const { platNomor } = req.params;
       const kendaraan = await KendaraanModel.findByPlatNomor(platNomor);
+      const { areaId } = req.query;
+
+      if (kendaraan && areaId) {
+        const tarif = await AreaParkirModel.getTarifByVehicleAndArea(kendaraan.jenis_kendaraan_id, areaId);
+        kendaraan.tarif_per_jam = tarif || 0;
+      }
 
       if (!kendaraan) {
         return res.status(404).json({

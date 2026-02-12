@@ -9,6 +9,8 @@ const kendaraanRoutes = require('./routes/kendaraanRoutes');
 const areaParkirRoutes = require('./routes/areaParkirRoutes');
 const transaksiParkirRoutes = require('./routes/transaksiParkirRoutes');
 const logAktivitasRoutes = require('./routes/logAktivitasRoutes');
+const tarifRoutes = require('./routes/tarifRoutes');
+const jenisKendaraanRoutes = require('./routes/jenisKendaraanRoutes');
 
 // Import middleware
 const errorHandler = require('./middleware/errorHandler');
@@ -62,6 +64,9 @@ app.use('/api/kendaraan', kendaraanRoutes);
 app.use('/api/area-parkir', areaParkirRoutes);
 app.use('/api/transaksi', transaksiParkirRoutes);
 app.use('/api/log-aktivitas', logAktivitasRoutes);
+app.use('/api/jenis-kendaraan', jenisKendaraanRoutes);
+// Tarif routes (admin)
+app.use('/api/tarif', tarifRoutes);
 
 // ============================================
 // 404 HANDLER

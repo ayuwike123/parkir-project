@@ -7,7 +7,7 @@ const AreaParkirModel = require('../models/AreaParkirModel');
 class AreaParkirController {
   /**
    * GET /api/area-parkir
-   * Ambil semua area parkir dengan status kapasitas
+   * Ambil semua area parkir dengan status kapasitas dan jenis kendaraan yang didukung
    */
   static async getAll(req, res, next) {
     try {
@@ -17,11 +17,13 @@ class AreaParkirController {
       const areasWithStatus = await Promise.all(
         areas.map(async (area) => {
           const kendaraanAktif = await AreaParkirModel.hitungKendaraanAktif(area.id);
+          const jenisKendaraan = await AreaParkirModel.getJenisKendaraanByArea(area.id);
           return {
             ...area,
             kendaraanAktif,
             kapasitasTersedia: area.kapasitas - kendaraanAktif,
-            persentasiPenuh: Math.round((kendaraanAktif / area.kapasitas) * 100)
+            persentasiPenuh: Math.round((kendaraanAktif / area.kapasitas) * 100),
+            jenisKendaraan: jenisKendaraan
           };
         })
       );
@@ -38,7 +40,7 @@ class AreaParkirController {
 
   /**
    * GET /api/area-parkir/:id
-   * Ambil area parkir berdasarkan ID
+   * Ambil area parkir berdasarkan ID dengan jenis kendaraan yang didukung
    */
   static async getById(req, res, next) {
     try {
@@ -53,11 +55,13 @@ class AreaParkirController {
       }
 
       const kendaraanAktif = await AreaParkirModel.hitungKendaraanAktif(id);
+      const jenisKendaraan = await AreaParkirModel.getJenisKendaraanByArea(id);
       const areaWithStatus = {
         ...area,
         kendaraanAktif,
         kapasitasTersedia: area.kapasitas - kendaraanAktif,
-        persentasiPenuh: Math.round((kendaraanAktif / area.kapasitas) * 100)
+        persentasiPenuh: Math.round((kendaraanAktif / area.kapasitas) * 100),
+        jenisKendaraan: jenisKendaraan
       };
 
       res.status(200).json({
@@ -75,7 +79,7 @@ class AreaParkirController {
    */
   static async create(req, res, next) {
     try {
-      const { namaArea, lokasi, kapasitas, hargaPerJam, deskripsi } = req.body;
+      const { namaArea, lokasi, kapasitas, hargaPerJam, deskripsi, jenisKendaraanId } = req.body;
 
       // Validasi input
       if (!namaArea || !kapasitas || !hargaPerJam) {
@@ -102,6 +106,11 @@ class AreaParkirController {
         deskripsi: deskripsi || null
       });
 
+      // Jika ada jenis kendaraan yang dipilih, tambahkan ke tarif_parkir
+      if (jenisKendaraanId) {
+        await AreaParkirModel.addTarif(jenisKendaraanId, areaId, hargaPerJam);
+      }
+
       res.status(201).json({
         success: true,
         message: 'Area parkir berhasil ditambahkan',
@@ -119,7 +128,7 @@ class AreaParkirController {
   static async update(req, res, next) {
     try {
       const { id } = req.params;
-      const { namaArea, lokasi, kapasitas, hargaPerJam, deskripsi } = req.body;
+      const { namaArea, lokasi, kapasitas, hargaPerJam, deskripsi, jenisKendaraanId } = req.body;
 
       // Cek area ada atau tidak
       const area = await AreaParkirModel.findById(id);
@@ -138,14 +147,21 @@ class AreaParkirController {
         });
       }
 
+      const finalHargaPerJam = hargaPerJam || area.harga_per_jam;
+
       // Update area
       await AreaParkirModel.update(id, {
         namaArea: namaArea || area.nama_area,
         lokasi: lokasi !== undefined ? lokasi : area.lokasi,
         kapasitas: kapasitas || area.kapasitas,
-        hargaPerJam: hargaPerJam || area.harga_per_jam,
+        hargaPerJam: finalHargaPerJam,
         deskripsi: deskripsi !== undefined ? deskripsi : area.deskripsi
       });
+
+      // Jika ada jenis kendaraan yang dipilih, update tarif_parkir
+      if (jenisKendaraanId) {
+        await AreaParkirModel.addTarif(jenisKendaraanId, id, finalHargaPerJam);
+      }
 
       res.status(200).json({
         success: true,
@@ -179,6 +195,23 @@ class AreaParkirController {
       res.status(200).json({
         success: true,
         message: 'Area parkir berhasil dihapus'
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/area-parkir/jenis-kendaraan/list
+   * Ambil semua jenis kendaraan
+   */
+  static async getAllJenisKendaraan(req, res, next) {
+    try {
+      const jenisKendaraan = await AreaParkirModel.getAllJenisKendaraan();
+      res.status(200).json({
+        success: true,
+        data: jenisKendaraan,
+        total: jenisKendaraan.length
       });
     } catch (error) {
       next(error);

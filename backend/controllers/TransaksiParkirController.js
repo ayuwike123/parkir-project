@@ -112,8 +112,13 @@ class TransaksiParkirController {
       }
 
       // Dapatkan tarif berdasarkan jenis kendaraan dan area
+      // Debug: log inputs used to resolve tarif
+      console.log('Transaksi.masuk - platNomor:', platNomor, 'areaId:', areaId);
+      console.log('Transaksi.masuk - kendaraan:', kendaraan);
       const tarifPerJam = await AreaParkirModel.getTarifByVehicleAndArea(kendaraan.jenis_kendaraan_id, areaId);
-      if (!tarifPerJam) {
+      console.log('Transaksi.masuk - resolved tarifPerJam:', tarifPerJam);
+      // If tarifPerJam is null or undefined, it means tariff is not set for this vehicle/area
+      if (tarifPerJam == null) {
         return res.status(400).json({
           success: false,
           message: 'Tarif parkir untuk jenis kendaraan ini di area tersebut belum ditentukan'

@@ -108,7 +108,8 @@ CREATE TABLE IF NOT EXISTS log_aktivitas (
 INSERT IGNORE INTO jenis_kendaraan (nama_jenis) VALUES 
 ('Motor'),
 ('Mobil'),
-('Bus');
+('Bus'),
+('Truk');
 
 -- INSERT DATA DUMMY AREA PARKIR
 INSERT IGNORE INTO area_parkir (nama_area, lokasi, kapasitas, harga_per_jam, deskripsi) VALUES 

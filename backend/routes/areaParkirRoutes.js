@@ -13,6 +13,10 @@ const router = express.Router();
 // Ambil semua area parkir (admin dan petugas)
 router.get('/', verifyToken, requireRole('admin', 'petugas'), AreaParkirController.getAll);
 
+// GET /api/area-parkir/jenis-kendaraan/list
+// Ambil semua jenis kendaraan
+router.get('/jenis-kendaraan/list', verifyToken, requireRole('admin'), AreaParkirController.getAllJenisKendaraan);
+
 // GET /api/area-parkir/:id
 // Ambil area parkir berdasarkan ID (admin dan petugas)
 router.get('/:id', verifyToken, requireRole('admin', 'petugas'), AreaParkirController.getById);
